@@ -18,3 +18,6 @@ Explainability and Feature Drivers: Global feature importance rankings and Parti
 
 Bias Prevention: Personal and cultural identifiers ('CustomerId', 'Surname') are excluded from modeling.
 Positive Action Mandate: Risk scores are designed strictly for proactive customer retention offers (fee waivers, loyalty yields, engagement outreach) rather than punitive credit restrictions.
+
+
+https://european-bank-churn-risk-scoring.streamlit.app/

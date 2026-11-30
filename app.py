@@ -1,27 +1,3 @@
-import joblib
-import matplotlib.pyplot as plt
-import pandas as pd
-import streamlit as st
-
-st.set_page_config(page_title = "Bank Churn Risk Intelligence", layout = "wide")
-
-@st.cache_resource
-def load_artifacts():
-    model = joblib.load("Models/churn_pipeline.pkl")
-    test_df = pd.read_csv("Data/test_predictions.csv")
-    return model, test_df
-
-model, test_df = load_artifacts()
-
-def engineer_features(data):
-    df_feat = data.copy()
-    df_feat["BalanceSalaryRatio"] = df_feat["Balance"] / (df_feat["EstimatedSalary"] + 1e-5)
-    df_feat["ProductDensity"] = df_feat["NumOfProducts"] / (df_feat["Tenure"] + 1)
-    df_feat["EngagementProduct"] = df_feat["IsActiveMember"] * df_feat["NumOfProducts"]
-    df_feat["TenureToAgeRatio"] = df_feat["Tenure"] / df_feat["Age"]
-    df_feat["AgeTenureInteraction"] = df_feat["Age"] * df_feat["Tenure"]
-    return df_feat
-
 st.title("Predictive Bank Customer Churn & Risk Scoring System")
 st.markdown("Proactive retention intelligence powered by behavioral and relationship strength analytics")
 

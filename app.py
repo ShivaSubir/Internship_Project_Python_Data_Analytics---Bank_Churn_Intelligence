@@ -1,3 +1,69 @@
+import matplotlib.pyplot as plt
+import pandas as pd
+import streamlit as st
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+st.set_page_config(page_title="Bank Churn Risk Intelligence", layout="wide")
+
+
+def engineer_features(data):
+    df_feat = data.copy()
+    df_feat["BalanceSalaryRatio"] = df_feat["Balance"] / (df_feat["EstimatedSalary"] + 1e-5)
+    df_feat["ProductDensity"] = df_feat["NumOfProducts"] / (df_feat["Tenure"] + 1)
+    df_feat["EngagementProduct"] = df_feat["IsActiveMember"] * df_feat["NumOfProducts"]
+    df_feat["TenureToAgeRatio"] = df_feat["Tenure"] / df_feat["Age"]
+    df_feat["AgeTenureInteraction"] = df_feat["Age"] * df_feat["Tenure"]
+    return df_feat
+
+
+@st.cache_resource
+def load_artifacts():
+    df = pd.read_csv("Data/Churn_Data.csv")
+    df_eng = engineer_features(df)
+    drop_cols = [c for c in ["Year", "CustomerId", "Surname", "Exited"] if c in df_eng.columns]
+    X = df_eng.drop(columns=drop_cols)
+    y = df_eng["Exited"]
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.20, random_state=42, stratify=y
+    )
+
+    cat_cols = ["Geography", "Gender"]
+    num_cols = [c for c in X.columns if c not in cat_cols]
+
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("num", StandardScaler(), num_cols),
+            ("cat", OneHotEncoder(drop="first", sparse_output=False), cat_cols),
+        ]
+    )
+
+    model = Pipeline(
+        steps=[
+            ("preprocessor", preprocessor),
+            (
+                "classifier",
+                GradientBoostingClassifier(
+                    n_estimators=200, learning_rate=0.05, max_depth=4, random_state=42
+                ),
+            ),
+        ]
+    )
+    model.fit(X_train, y_train)
+
+    test_df = X_test.copy()
+    test_df["Exited"] = y_test
+    test_df["Churn_Prob"] = model.predict_proba(X_test)[:, 1]
+    return model, test_df
+
+
+model, test_df = load_artifacts()
+
+
 st.title("Predictive Bank Customer Churn & Risk Scoring System")
 st.markdown("Proactive retention intelligence powered by behavioral and relationship strength analytics")
 
